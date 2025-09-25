@@ -1,0 +1,554 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Controle de Postos • Associação Residencial Nascentes</title>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.5.28/jspdf.plugin.autotable.min.js"></script>
+<style>
+/* seu CSS original (mantive compacto) */
+:root { 
+  --bg:#0b1020; 
+  --panel:#11172a; 
+  --muted:#6b7280; 
+  --text:#e5e7eb; 
+  --brand:#60a5fa; 
+  --accent:#22d3ee; 
+  --radius:16px; 
+}
+
+body {
+  margin:0;
+  font-family:Inter,Arial;
+  background:var(--bg);
+  color:var(--text);
+}
+
+.container {
+  max-width:1200px;
+  margin:0 auto;
+  padding:24px;
+}
+
+.nav {
+  display:flex;
+  justify-content:space-between;
+  align-items:center;
+  padding:14px 24px;
+  background:rgba(11,16,32,.8);
+}
+
+.brand {
+  display:flex;
+  gap:12px;
+  align-items:center;
+}
+
+.logo {
+  width:36px;
+  height:36px;
+  border-radius:8px;
+  background:radial-gradient(circle at 30% 30%,var(--accent),var(--brand));
+}
+
+.tabs {
+  display:flex;
+  gap:8px;
+}
+
+.tab {
+  padding:8px 12px;
+  border-radius:10px;
+  background:rgba(21, 209, 216, 0.02);
+  cursor:pointer;
+}
+
+.tab.active {
+  background:linear-gradient(135deg,var(--brand),var(--accent));
+  color:#071022;
+  font-weight:700;
+}
+
+.card {
+  background:linear-gradient(180deg, rgba(255,255,255,.02), transparent 40%), var(--panel);
+  padding:16px;
+  border-radius:12px;
+  margin-bottom:16px;
+}
+
+.form {
+  display:grid;
+  gap:10px;
+}
+
+.row {
+  display:grid;
+  gap:10px;
+}
+
+@media(min-width:720px){
+  .row.cols-2 { grid-template-columns:1fr 1fr; }
+  .row.cols-3 { grid-template-columns:1fr 1fr 1fr; }
+}
+
+label {
+  font-size:12px;
+  color:var(--muted);
+  display:block;
+  margin-bottom:6px;
+}
+
+input, select, textarea {
+  width:100%;
+  max-width:95%; /* Ajuste para reduzir largura lateral */
+  padding:10px;
+  border-radius:10px;
+  border:1px solid rgba(148,163,184,.08);
+  background:rgba(2,6,23,.4);
+  color:var(--text);
+  box-sizing:border-box; /* Evita que padding quebre o layout */
+}
+
+textarea {
+  min-height:80px;
+}
+
+.btn {
+  padding:10px 14px;
+  border-radius:10px;
+  border:none;
+  cursor:pointer;
+  font-weight:700;
+}
+
+.btn.primary {
+  background:linear-gradient(135deg,var(--brand),var(--accent));
+  color:#071022;
+}
+
+.btn.ghost {
+  background:rgba(2,6,23,.35);
+  color:var(--text);
+  border:1px solid rgba(148,163,184,.08);
+}
+
+.table {
+  width:100%;
+  border-collapse:collapse;
+}
+
+.table th, .table td {
+  padding:8px;
+  border-bottom:1px solid rgba(148,163,184,.06);
+  text-align:left;
+}
+
+.kpis {
+  display:grid;
+  gap:10px;
+}
+
+@media(min-width:900px){
+  .kpis{grid-template-columns:repeat(4,1fr);}
+}
+
+.kpi {
+  background:rgba(255,255,255,.02);
+  padding:12px;
+  border-radius:10px;
+}
+
+.footer {
+  text-align:center;
+  color:var(--muted);
+  padding:18px;
+  margin-top:10px;
+}
+
+</style>
+</head>
+<body>
+  <div class="container">
+    <header class="nav">
+      <div class="brand">
+        <div class="logo" id="logo"></div>
+        <div>
+          <div style="font-weight:700">ASSOCIAÇÃO RESIDENCIAL NASCENTES</div>
+          <div style="color:var(--muted);font-size:13px">Painel de Controle de Postos</div>
+        </div>
+      </div>
+      <div class="tabs">
+        <div id="tabLanc" class="tab active" onclick="switchTab('lanc')">Lançamento</div>
+        <div id="tabDash" class="tab" onclick="switchTab('dashboard')">Dashboard</div>
+        <div id="tabRel" class="tab" onclick="switchTab('relatorios')">Relatórios</div>
+      </div>
+    </header>
+
+    <main style="margin-top:14px">
+      <!-- Lançamento -->
+      <section id="lanc" class="card">
+        <h2>Lançamento de Ocorrência</h2>
+        <form id="formLanc" class="form" onsubmit="handleSubmit(event)">
+          <div class="row cols-3">
+            <div><label>Data/Hora do Lançamento</label><input type="text" id="dtLanc" disabled/></div>
+            <div><label>Posto</label><select id="posto" required><option value="">Selecione...</option><option>Ronda</option><option>P1</option><option>P2</option><option>P3</option><option>P4</option><option>BeachTennis</option><option>Delivery</option></select></div>
+            <div><label>Função</label><select id="funcao" required><option value="">Selecionar…</option><option>Vigia</option><option>Controlador</option><option>Vigilante</option></select></div>
+          </div>
+
+          <div class="row cols-2">
+            <div><label>Colaborador Faltante</label><input id="faltante" required /></div>
+            <div><label>Colaborador que Fez a Cobertura</label><input id="cobertura" /></div>
+          </div>
+
+          <div class="row cols-3">
+            <div><label>Início Descoberta</label><input id="inicio" type="datetime-local" required /></div>
+            <div><label>Fim Descoberta</label><input id="fim" type="datetime-local" /></div>
+            <div><label>&nbsp;</label><div style="display:flex;align-items:center;gap:8px;"><input id="aindaDesc" type="checkbox" /> <span style="color:var(--muted)">Ainda descoberto</span></div></div>
+          </div>
+
+          <div class="row cols-2">
+            <div><label>Duração (hh:mm)</label><input id="duracao" readonly /></div>
+            <div><label>Encarregado</label><input id="encarregado" required /></div>
+          </div>
+
+          <div style="margin-top:8px">
+            <label>Descontado na fatura</label>
+            <select id="descontado"><option value="Não">Não</option><option value="Sim">Sim</option></select>
+          </div>
+
+          <div><label>Observações</label><textarea id="obs"></textarea></div>
+
+          <div style="display:flex;gap:10px;margin-top:8px">
+            <button class="btn primary" type="submit">Salvar Lançamento</button>
+            <button class="btn ghost" type="button" onclick="resetForm()">Limpar</button>
+          </div>
+        </form>
+      </section>
+
+      <!-- Dashboard -->
+      <section id="dashboard" class="card" style="display:none">
+        <h2>Dashboard Mensal</h2>
+        <div class="kpis" style="margin-top:8px">
+          <div class="kpi"><div style="color:var(--muted)">Lançamentos</div><div id="kpiLanc" style="font-weight:800;font-size:20px">0</div></div>
+          <div class="kpi"><div style="color:var(--muted)">Total Descoberto</div><div id="kpiHoras" style="font-weight:800;font-size:20px">00:00</div></div>
+          <div class="kpi"><div style="color:var(--muted)">Coberturas</div><div id="kpiCob" style="font-weight:800;font-size:20px">0%</div></div>
+          <div class="kpi"><div style="color:var(--muted)">Horas Descontadas</div><div id="kpiDesc" style="font-weight:800;font-size:20px">00:00</div></div>
+        </div>
+
+        <div style="margin-top:12px; display:grid; gap:12px; grid-template-columns:1fr 1fr;">
+          <div class="card"><h3 style="margin:0 0 8px">Minutos por Função</h3><canvas id="chartFunc" height="140"></canvas></div>
+          <div class="card"><h3 style="margin:0 0 8px">Top Postos</h3><canvas id="chartPost" height="140"></canvas></div>
+        </div>
+      </section>
+
+      <!-- Relatórios -->
+      <section id="relatorios" class="card" style="display:none">
+        <h2>Relatórios</h2>
+        <div class="row cols-3">
+          <div><label>Data Inicial</label><input type="date" id="rDe" /></div>
+          <div><label>Data Final</label><input type="date" id="rAte" /></div>
+          <div><label>Posto</label><select id="rPosto"><option value="">Todos</option><option>Ronda</option><option>P1</option><option>P2</option><option>P3</option><option>P4</option></select></div>
+        </div>
+        <div class="row cols-3" style="margin-top:8px">
+          <div><label>Encarregado</label><input id="rEnc" /></div>
+          <div><label>Função</label><select id="rFunc"><option value="">Todas</option><option>Vigia</option><option>Controlador</option></select></div>
+          <div style="display:flex;align-items:flex-end;gap:8px"><button class="btn primary" onclick="buscarRelatorio()">Pesquisar</button><button class="btn ghost" onclick="limparRel()">Limpar</button></div>
+        </div>
+
+        <div style="margin-top:12px;overflow:auto;max-height:420px">
+          <table class="table" id="tabelaRel">
+            <thead><tr><th>Data</th><th>Posto</th><th>Função</th><th>Faltante</th><th>Cobertura</th><th>Início</th><th>Fim</th><th>Duração</th><th>Encarregado</th><th>Desconto</th><th>Observações</th></tr></thead>
+            <tbody></tbody>
+          </table>
+        </div>
+
+        <div style="margin-top:8px"><button class="btn ghost" onclick="exportPDF()">Exportar PDF</button></div>
+      </section>
+
+      <div class="footer">@2025 • Controle de Postos • Associação Residencial Nascentes</div>
+    </main>
+  </div>
+
+<script>
+/* ----- COLOQUE AQUI A URL DO SEU WEBAPP PUBLICADO ----- */
+const WEBAPP_URL = 'https://script.google.com/macros/s/AKfycbwexZXQ-f50D0AM636J09fXKcQmBtw7Gy9Hi3Ayq3Lb4BbvqEc_bwoHyAZCnIw8fasijQ/exec'; // exemplo: https://script.google.com/macros/s/AKfycb.../exec
+/* ----------------------------------------------------- */
+
+const $ = s => document.querySelector(s);
+const $$ = s => Array.from(document.querySelectorAll(s));
+
+function switchTab(id) {
+  ['lanc','dashboard','relatorios'].forEach(k => document.getElementById(k).style.display = (k===id)?'block':'none');
+  $$('.tab').forEach(t => t.classList.remove('active'));
+  if(id==='lanc') $('#tabLanc').classList.add('active');
+  if(id==='dashboard') $('#tabDash').classList.add('active');
+  if(id==='relatorios') $('#tabRel').classList.add('active');
+  if(id==='dashboard') loadDashboard();
+}
+
+function setNow(){ $('#dtLanc').value = new Date().toLocaleString('pt-BR'); }
+setNow();
+
+// Duração local hh:mm a partir de minutos
+function fmtHMFromMin(mins) {
+  if (mins === null || mins === undefined || isNaN(Number(mins))) return '00:00';
+  const m = Number(mins);
+  const h = Math.floor(m/60);
+  const mm = m%60;
+  return String(h).padStart(2,'0') + ':' + String(mm).padStart(2,'0');
+}
+
+// parse pt-BR date "dd/MM/yyyy HH:mm:ss" -> Date
+function parsePtBrDate(s) {
+  if (!s) return null;
+  // aceita "dd/MM/yyyy HH:mm:ss" ou "dd/MM/yyyy HH:mm"
+  try {
+    const parts = s.split(' ');
+    const dparts = parts[0].split('/');
+    const tparts = (parts[1]||'00:00:00').split(':');
+    const day = Number(dparts[0]), month = Number(dparts[1]) - 1, year = Number(dparts[2]);
+    const hour = Number(tparts[0]||0), min = Number(tparts[1]||0), sec = Number(tparts[2]||0);
+    return new Date(year, month, day, hour, min, sec);
+  } catch(e){ return null; }
+}
+
+// parse "qualquer" data retornada pela planilha (ISO ou pt-br)
+function parseAnyDate(s) {
+  if(!s) return null;
+  if (s.indexOf('T') !== -1) return new Date(s); // ISO
+  return parsePtBrDate(s);
+}
+
+/* ========== cálculo de duração local (quando usuário troca inicio/fim) ========== */
+function calcularDuracaoSeUsuarioAlterou() {
+  const ini = $('#inicio').value;
+  const fim = $('#fim').value;
+  const ainda = $('#aindaDesc').checked;
+  if (!ini) { $('#duracao').value = ''; return; }
+  const d1 = new Date(ini);
+  const d2 = (ainda || !fim) ? new Date() : new Date(fim);
+  let diff = Math.round((d2 - d1)/60000);
+  if (diff < 0) diff = 0;
+  $('#duracao').value = fmtHMFromMin(diff);
+}
+$('#inicio').addEventListener('change', calcularDuracaoSeUsuarioAlterou);
+$('#fim').addEventListener('change', calcularDuracaoSeUsuarioAlterou);
+$('#aindaDesc').addEventListener('change', calcularDuracaoSeUsuarioAlterou);
+
+function resetForm() {
+  $('#formLanc').reset();
+  $('#duracao').value = '';
+  setNow();
+}
+
+/* ======= ENVIO: usa application/x-www-form-urlencoded (evita preflight) ======= */
+async function handleSubmit(e) {
+  e.preventDefault();
+  // valida
+  if(!$('#posto').value || !$('#funcao').value || !$('#faltante').value || !$('#inicio').value || !$('#encarregado').value) {
+    alert('Preencha os campos obrigatórios: Posto, Função, Faltante, Início, Encarregado.');
+    return;
+  }
+
+  // calcula minutos
+  const ini = $('#inicio').value;
+  const fim = $('#aindaDesc').checked ? '' : ($('#fim').value || '');
+  let durMin = 0;
+  try {
+    const d1 = new Date(ini);
+    const d2 = fim ? new Date(fim) : new Date();
+    durMin = Math.round((d2 - d1)/60000);
+    if (durMin < 0) durMin = 0;
+  } catch { durMin = 0; }
+
+  const payload = {
+    'Data': new Date().toLocaleString('pt-BR'),
+    'Posto': $('#posto').value,
+    'Função': $('#funcao').value,
+    'Faltante': $('#faltante').value,
+    'Cobertura': $('#cobertura').value || '',
+    'Hora Descoberta': ini,
+    'Fim Descoberta': fim || '',
+    'Duração (min)': String(durMin),
+    'Encarregado': $('#encarregado').value,
+    'Desconto': $('#descontado').value || 'Não',
+    'Observações': $('#obs').value || ''
+  };
+
+  try {
+    // enviar como form-url-encoded para evitar preflight (CORS)
+    const body = new URLSearchParams(payload);
+    const resp = await fetch(WEBAPP_URL, {
+      method: 'POST',
+      body: body,
+      headers: { 'Content-Type': 'application/x-www-form-urlencoded;charset=UTF-8' }
+    });
+    const json = await resp.json();
+    if (json && json.status === 'ok') {
+      alert('Salvo com sucesso!');
+      resetForm();
+    } else if (json && json.status === 'error') {
+      alert('Erro do servidor: ' + (json.message || 'sem mensagem'));
+    } else {
+      alert('Resposta inesperada do servidor: ' + JSON.stringify(json));
+    }
+  } catch (err) {
+    console.error('Erro ao enviar:', err);
+    alert('Erro ao enviar: ' + err + '\nVerifique: 1) o WebApp está publicado? 2) a URL em WEBAPP_URL está correta? 3) o WebApp foi publicado como "Qualquer pessoa"?');
+  }
+}
+
+/* SOM DE ALERTA */
+const audio = new Audio("https://actions.google.com/sounds/v1/alarms/beep_short.ogg");
+function playAlert(msg = "🚨 Novo lançamento registrado!") {
+  audio.play();
+  alert(msg);
+}
+
+/* ========== DASHBOARD COM ALERTA DE NOVOS LANÇAMENTOS ========== */
+let chartFuncao = null, chartPosto = null;
+let lastLancCount = null; // Para controlar novos lançamentos
+
+async function loadDashboard() {
+  try {
+    const r = await fetch(WEBAPP_URL);
+    const j = await r.json();
+    const all = (j && j.data) ? j.data : [];
+    const monthNow = (new Date()).getMonth();
+
+    const monthData = all.filter(row => {
+      const dt = parseAnyDate(row['Hora Descoberta']);
+      if (!dt || isNaN(dt.getTime())) return false;
+      return dt.getMonth() === monthNow;
+    });
+
+    // Alerta sonoro se houver novos lançamentos
+    if (lastLancCount !== null && monthData.length > lastLancCount) {
+      playAlert("🚨 Novo lançamento registrado no sistema!");
+    }
+    lastLancCount = monthData.length;
+
+    $('#kpiLanc').textContent = monthData.length;
+    const totalMin = monthData.reduce((acc, x) => acc + (Number(x['Duração (min)']) || 0), 0);
+    $('#kpiHoras').textContent = fmtHMFromMin(totalMin);
+    const descMin = monthData.filter(x => (x['Desconto'] || '').toString().toLowerCase() === 'sim').reduce((acc, x) => acc + (Number(x['Duração (min)']) || 0), 0);
+    $('#kpiDesc').textContent = fmtHMFromMin(descMin);
+    const cob = monthData.filter(x => (x['Cobertura'] || '').toString().trim() !== '').length;
+    $('#kpiCob').textContent = (monthData.length ? Math.round((cob/monthData.length)*100) : 0) + '%';
+
+    // por função
+    const byFunc = {};
+    monthData.forEach(rw => { const f = rw['Função'] || '—'; byFunc[f] = (byFunc[f] || 0) + (Number(rw['Duração (min)']) || 0); });
+    const fLabels = Object.keys(byFunc), fValues = fLabels.map(l => byFunc[l]);
+
+    // por posto
+    const byPost = {};
+    monthData.forEach(rw => { const p = rw['Posto'] || '—'; byPost[p] = (byPost[p] || 0) + (Number(rw['Duração (min)']) || 0); });
+    const pLabels = Object.keys(byPost), pValues = pLabels.map(l => byPost[l]);
+
+    // desenha charts
+    const ctxF = document.getElementById('chartFunc').getContext('2d');
+    if (chartFuncao) chartFuncao.destroy();
+    chartFuncao = new Chart(ctxF, { type:'bar', data:{ labels: fLabels, datasets:[{ label:'Minutos', data: fValues }] }, options:{responsive:true} });
+
+    const ctxP = document.getElementById('chartPost').getContext('2d');
+    if (chartPosto) chartPosto.destroy();
+    chartPosto = new Chart(ctxP, { type:'bar', data:{ labels: pLabels, datasets:[{ label:'Minutos', data: pValues }] }, options:{responsive:true} });
+
+  } catch (err) {
+    console.error('Erro dashboard:', err);
+    alert('Erro ao carregar dashboard: ' + err.message);
+  }
+}
+
+/* Exporta conteúdo da tabela exibida para PDF (melhorado) */
+function exportPDF() {
+  const { jsPDF } = window.jspdf;
+  const doc = new jsPDF('l','pt','a4');
+  doc.setFontSize(16);
+  doc.text('Relatório de Ocorrências - Associação Residencial Nascentes', doc.internal.pageSize.getWidth()/2, 30, {align:'center'});
+  const headers = Array.from(document.querySelectorAll('#tabelaRel thead th')).map(th => th.textContent);
+  const rows = Array.from(document.querySelectorAll('#tabelaRel tbody tr')).map(tr => Array.from(tr.children).map(td=>td.textContent));
+  doc.autoTable({
+    head: [headers],
+    body: rows,
+    startY: 50,
+    styles: {fontSize:10, cellPadding:3},
+    headStyles: {fillColor:[96,165,250], textColor:255, fontStyle:'bold'},
+    theme: 'grid'
+  });
+  doc.save('relatorio_ocorrencias.pdf');
+}
+
+/* ================= RELATÓRIO ================ */
+
+function limparRel() {
+  $('#rDe').value=''; $('#rAte').value=''; $('#rPosto').value=''; $('#rEnc').value=''; $('#rFunc').value=''; $('#tabelaRel tbody').innerHTML='';
+}
+
+async function buscarRelatorio() {
+  try {
+    const r = await fetch(WEBAPP_URL);
+    const j = await r.json();
+    const all = (j && j.data) ? j.data : [];
+
+    const de = $('#rDe').value ? new Date($('#rDe').value + 'T00:00:00') : null;
+    const ate = $('#rAte').value ? new Date($('#rAte').value + 'T23:59:59') : null;
+    const postoFilter = ($('#rPosto').value || '').toLowerCase();
+    const encFilter = ($('#rEnc').value || '').toLowerCase();
+    const funcFilter = $('#rFunc').value || '';
+
+    const filtered = all.filter(row => {
+      const ini = parseAnyDate(row['Hora Descoberta'] || row['Hora Descoberta']);
+      if (de && (!ini || ini < de)) return false;
+      if (ate && (!ini || ini > ate)) return false;
+      if (postoFilter && !(row['Posto'] || '').toLowerCase().includes(postoFilter)) return false;
+      if (encFilter && !(row['Encarregado'] || '').toLowerCase().includes(encFilter)) return false;
+      if (funcFilter && (row['Função'] || '') !== funcFilter) return false;
+      return true;
+    });
+
+    const tbody = $('#tabelaRel tbody'); tbody.innerHTML = '';
+    filtered.forEach(rw => {
+      const dur = Number(rw['Duração (min)']) || 0;
+      const tr = document.createElement('tr');
+      const cells = [
+        rw['Data']||'',
+        rw['Posto']||'',
+        rw['Função']||'',
+        rw['Faltante']||'',
+        rw['Cobertura']||'',
+        rw['Hora Descoberta']||'',
+        rw['Fim Descoberta']||'',
+        fmtHMFromMin(dur),
+        rw['Encarregado']||'',
+        rw['Desconto']||'',
+        rw['Observações']||''
+      ];
+      cells.forEach(c => { const td = document.createElement('td'); td.textContent = c; tr.appendChild(td); });
+      tbody.appendChild(tr);
+    });
+
+  } catch (err) {
+    console.error('Erro relatório:', err);
+    alert('Erro ao buscar relatório: ' + err.message);
+  }
+}
+
+/* Atualiza automaticamente quando dashboard está visível (a cada 15s) */
+setInterval(()=>{ if (document.getElementById('dashboard').style.display !== 'none') loadDashboard(); },1500000);
+
+/* ============ inicializações ============ */
+document.addEventListener('DOMContentLoaded', () => {
+  setNow();
+  // ligação dos botões de tabs
+  $('#tabLanc').addEventListener('click', ()=>switchTab('lanc'));
+  $('#tabDash').addEventListener('click', ()=>switchTab('dashboard'));
+  $('#tabRel').addEventListener('click', ()=>switchTab('relatorios'));
+});
+</script>
+</body>
+</html>
